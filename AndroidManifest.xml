@@ -573,5 +573,22 @@
         <meta-data android:name="com.samsung.android.sdk.bixby2.version" android:value="@string/sdk_version"/>
         <meta-data android:name="SPDE.build.signature" android:value="31936eeef28b77ee29f7cee15c9b70d36e854b12/110377501/sep-melon-release/Music-1600200-16.2.30"/>
         <meta-data android:name="SPDE.env.version" android:value="7.2.1/G33.1.13/1.0.9"/>
+        <activity-alias android:enabled="true" android:exported="true" android:name="com.sec.android.app.music.ClockAlias" android:targetActivity="com.sec.android.app.music.common.activity.MusicMainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SET_ALARM"/>
+                <action android:name="android.intent.action.SHOW_ALARMS"/>
+                <action android:name="android.intent.action.SET_TIMER"/>
+                <action android:name="android.intent.action.SHOW_TIMERS"/>
+                <action android:name="android.intent.action.DISMISS_ALARM"/>
+                <action android:name="android.intent.action.SNOOZE_ALARM"/>
+                <action android:name="android.intent.action.DISMISS_TIMER"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.APP_CLOCK"/>
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>
