@@ -1,6 +1,10 @@
 package com.example.clock
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.widget.Button
+import android.widget.Toast
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -43,6 +47,11 @@ class MainActivity : Activity() {
             digital.format12Hour = f
         }
 
+        val music = Button(this).apply {
+            text = "Switch to Samsung Music"
+            setOnClickListener { openSamsungMusic() }
+        }
+
         val pad = (24 * dp).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -53,7 +62,21 @@ class MainActivity : Activity() {
             addView(digital)
             addView(date)
             addView(hint)
+            addView(music)
         }
         setContentView(root)
+    }
+
+    private fun openSamsungMusic() {
+        val pkg = "com.sec.android.app.music"
+        val launch = packageManager.getLaunchIntentForPackage(pkg)
+        if (launch != null) {
+            startActivity(launch)
+        } else {
+            Toast.makeText(this, "Samsung Music is not installed", Toast.LENGTH_SHORT).show()
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))
+            } catch (e: Exception) { /* no store available */ }
+        }
     }
 }
