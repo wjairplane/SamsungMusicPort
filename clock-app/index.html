@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clock</title>
+<style>
+  :root { --bg:#0f1115; --fg:#e8eaed; --dim:#8b93a1; --accent:#4f9dff; --card:#181b22; }
+  body.light { --bg:#f4f5f7; --fg:#1b1e24; --dim:#6a7280; --accent:#1a6fe0; --card:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+         justify-content:center; gap:1.5rem; background:var(--bg); color:var(--fg);
+         font-family:system-ui,sans-serif; }
+  canvas { width:min(70vw,320px); height:auto; aspect-ratio:1; }
+  #digital { font-size:clamp(2.5rem,12vw,5rem); font-weight:300; font-variant-numeric:tabular-nums; letter-spacing:.03em; }
+  #date { color:var(--dim); font-size:1.1rem; }
+  .controls { display:flex; gap:.5rem; flex-wrap:wrap; justify-content:center; }
+  button, select { background:var(--card); color:var(--fg); border:1px solid var(--dim); border-radius:8px;
+                   padding:.5rem .9rem; font-size:.95rem; cursor:pointer; }
+  button:hover, select:hover { border-color:var(--accent); }
+</style>
+</head>
+<body>
+  <canvas id="face" width="640" height="640" aria-label="Analog clock"></canvas>
+  <div id="digital" role="timer"></div>
+  <div id="date"></div>
+  <div class="controls">
+    <select id="tz" aria-label="Time zone"></select>
+    <button id="fmt">12/24h</button>
+    <button id="theme">Light/Dark</button>
+  </div>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('face'), ctx = canvas.getContext('2d');
+const zones = ['local','UTC','America/New_York','America/Los_Angeles','Europe/London','Europe/Paris','Asia/Dubai','Asia/Kolkata','Asia/Seoul','Asia/Tokyo','Australia/Sydney'];
+const s = JSON.parse(localStorage.getItem('clock') || '{}');
+let tz = s.tz || 'local', h12 = s.h12 ?? false, light = s.light ?? false;
+const save = () => localStorage.setItem('clock', JSON.stringify({tz,h12,light}));
+
+zones.forEach(z => $('tz').add(new Option(z === 'local' ? 'Local time' : z.replace('_',' '), z)));
+$('tz').value = tz;
+$('tz').onchange = e => { tz = e.target.value; save(); tick(); };
+$('fmt').onclick = () => { h12 = !h12; save(); tick(); };
+$('theme').onclick = () => { light = !light; document.body.classList.toggle('light', light); save(); tick(); };
+document.body.classList.toggle('light', light);
+
+function parts(now) {
+  const o = { hour:'numeric', minute:'numeric', second:'numeric', hourCycle:'h23' };
+  if (tz !== 'local') o.timeZone = tz;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', o).formatToParts(now).map(x => [x.type, +x.value]));
+  return { h:p.hour % 24, m:p.minute, s:p.second };
+}
+
+function draw(h, m, sec, ms) {
+  const c = canvas.width / 2, css = getComputedStyle(document.body);
+  const fg = css.getPropertyValue('--fg'), dim = css.getPropertyValue('--dim'), ac = css.getPropertyValue('--accent');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = dim; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(c, c, c - 10, 0, 7); ctx.stroke();
+  for (let i = 0; i < 60; i++) {
+    const a = i * Math.PI / 30, big = i % 5 === 0, r1 = c - 22, r2 = c - (big ? 52 : 36);
+    ctx.lineWidth = big ? 5 : 2; ctx.strokeStyle = big ? fg : dim;
+    ctx.beginPath(); ctx.moveTo(c + Math.sin(a)*r1, c - Math.cos(a)*r1);
+    ctx.lineTo(c + Math.sin(a)*r2, c - Math.cos(a)*r2); ctx.stroke();
+  }
+  const hand = (frac, len, w, col) => {
+    const a = frac * 2 * Math.PI;
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(c - Math.sin(a)*len*.12, c + Math.cos(a)*len*.12);
+    ctx.lineTo(c + Math.sin(a)*len, c - Math.cos(a)*len); ctx.stroke();
+  };
+  const sf = sec + ms/1000, mf = m + sf/60, hf = (h % 12) + mf/60;
+  hand(hf/12, c*.5, 12, fg);
+  hand(mf/60, c*.75, 8, fg);
+  hand(sf/60, c*.82, 3, ac);
+  ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(c, c, 11, 0, 7); ctx.fill();
+}
+
+function tick() {
+  const now = new Date(), t = parts(now);
+  draw(t.h, t.m, t.s, now.getMilliseconds());
+  const p = n => String(n).padStart(2, '0');
+  let hh = t.h, suffix = '';
+  if (h12) { suffix = t.h >= 12 ? ' PM' : ' AM'; hh = t.h % 12 || 12; }
+  $('digital').textContent = `${p(hh)}:${p(t.m)}:${p(t.s)}${suffix}`;
+  const d = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  if (tz !== 'local') d.timeZone = tz;
+  $('date').textContent = now.toLocaleDateString(undefined, d);
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>
